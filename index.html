@@ -74,6 +74,15 @@ footer{background:var(--g);color:#fff;padding:48px 0}footer .in{display:flex;jus
 .st{cursor:pointer;outline:none}.st rect{fill:var(--card);stroke:var(--bt);stroke-width:1.6;transition:.15s}.st:hover:not(.tk) rect{fill:var(--pk)}
 .st.sel rect{fill:var(--r);stroke:var(--r2)}.st.tk{cursor:not-allowed}.st.tk rect{fill:var(--k1);stroke:var(--kb)}.st.tk path{stroke:var(--kt);stroke-width:1.4}
 .st:focus-visible rect{stroke:var(--ink);stroke-width:3}.pgd{fill:#ffc533;stroke:#141b2d;stroke-width:1;pointer-events:none}.sl{font:700 11px sans-serif;fill:var(--ink);pointer-events:none}
+.st.tk.hd rect{fill:#ffc533;stroke:#b98500}.st.hd path{display:none}
+.th,header .pri{white-space:nowrap;flex:none}.th{min-width:104px}button:active{transform:none}
+@media(hover:none){button:hover{transform:none}}
+.plan{display:block;margin:auto}#zoom{display:none}#net{color:var(--mu);font-weight:600;margin:8px 0}
+@media(max-width:1000px){header .in{flex-wrap:wrap;gap:6px 10px;padding:8px 16px}nav{display:flex;order:3;width:100%;overflow-x:auto;gap:20px;white-space:nowrap;font-size:14px}section{padding:48px 0;scroll-margin-top:110px}
+#zoom{display:inline-block}#map{-webkit-overflow-scrolling:touch}.plan{min-width:900px}#map.fit .plan{min-width:0}}
+@media(max-width:600px){.in{padding:0 16px}.brand{font-size:18px}.brand small{display:none}.brand svg{width:34px;height:34px}header .row{gap:8px}.th{min-width:44px;width:44px;padding:0}.th span{display:none}header .pri{padding:8px 14px;font-size:14px}
+h1{font-size:38px}h2{font-size:28px}.sub{font-size:16px}.hero{min-height:0;gap:24px}.hero button{width:100%}.art{height:300px;border-radius:24px}.fl{padding:8px 12px;font-size:13px}.pl img{height:200px}.opt,.box{padding:20px}
+.cnt{width:100%;padding:16px 20px}.cnt b{font-size:32px}.legend{gap:8px 16px;font-size:13px}.sbar{padding:10px 14px;border-radius:18px;flex-wrap:nowrap;gap:10px;font-size:14px}.sbar button{flex:none}#toast{width:max-content;max-width:90vw}}
 </style>
 </head>
 <body id="top">
@@ -88,8 +97,8 @@ footer{background:var(--g);color:#fff;padding:48px 0}footer .in{display:flex;jus
 <section id="places"><div class="in"><div class="rv"><span class="eb">Bước 2</span><h2>Chọn địa điểm</h2></div><label class="chk"><input type="checkbox" id="easy"> Tôi mang nhiều đồ / khó di chuyển</label><div class="cards two" id="pls"></div></div></section>
 <section id="slot" class="alt"><div class="in"><div class="rv"><span class="eb">Bước 3</span><h2>Chọn ngày và khung giờ</h2><p class="sub">Mở cửa 7:00–20:00 mỗi ngày.</p></div><div class="bar"><label>Ngày <input type="date" id="date"></label></div><div class="row" id="slots"></div><p><span class="cnt" id="cnt"></span></p></div></section>
 <section id="seats"><div class="in"><div class="rv"><span class="eb">Bước 4</span><h2>Chọn chỗ ngồi</h2><p class="sub">Chọn tối đa 4 chỗ. Sơ đồ vẽ theo mặt bằng của từng địa điểm. Dùng phím mũi tên để di chuyển giữa các ghế.</p></div>
-<div class="legend"><span><i class="lg"></i>Trống</span><span><i class="lg tk"></i>Đã đặt</span><span><i class="lg sel"></i>Đang chọn</span><span><i class="lg pg"></i>Gần ổ cắm</span><span><i class="lg" style="background:var(--tbf);border-color:var(--tbs)"></i>Bàn</span></div>
-<div id="map"></div>
+<div class="legend"><span><i class="lg"></i>Trống</span><span><i class="lg tk"></i>Đã đặt</span><span><i class="lg sel"></i>Đang chọn</span><span><i class="lg" style="background:#ffc533;border-color:#b98500"></i>Người khác đang chọn</span><span><i class="lg pg"></i>Gần ổ cắm</span><span><i class="lg" style="background:var(--tbf);border-color:var(--tbs)"></i>Bàn</span></div>
+<p id="net" role="status"></p><button id="zoom" type="button" aria-pressed="false">Xem toàn sơ đồ</button><div id="map"></div>
 <div class="sbar"><div>Đã chọn: <b id="sel">chưa chọn</b><br><small id="left"></small></div><button class="pri" id="bookBtn" data-a="book" disabled>Đặt chỗ</button></div></div></section>
 <section id="confirm" class="alt"><div class="in"><div class="rv"><span class="eb">Bước 5</span><h2>Xác nhận và mã QR</h2></div><div id="cf"></div></div></section>
 <section id="mine"><div class="in two2"><div><span class="eb">Của tôi</span><h2>Chỗ đã đặt</h2><div id="books"></div></div><div><span class="eb">Yêu thích</span><h2>Địa điểm yêu thích</h2><div id="favs"></div></div></div></section>
@@ -113,8 +122,7 @@ function build(letters){const seats=[],deco=[],cnt={};
  return{seat,R,C,T,W,ro,seats,deco}}
 // ===== STUDY SPACE =====
 const s=build(true),Z=14;let n=0;
-s.W("M190 560H40V40H760V560H450M520 40V455M520 215H760M520 390H760M520 455H760");
-s.W("M520 225a30 30 0 0 0-30 30h30M520 180a30 30 0 0 1-30-30h30");
+s.W("M190 560H40V40H760V560H450M520 40V170M520 200V360M520 388V455M520 215H760M520 390H760M520 455H760");
 s.R(182,40,215,34,"zn");s.T(290,62,"Máy chiếu");s.R(520,390,240,65,"zn");s.T(640,428,"PREP SPACE");s.R(560,470,160,70,"zn");s.T(640,510,"Bàn trực/học");s.R(40,565,130,55,"zn");s.T(105,597,"Máy bán nước");s.T(320,582,"Cửa ra vào");
 s.T(270,320,"Khu vực học tập 1");
 const H=(x,y)=>{const g=++n;s.R(x,y,64,30);s.seat(g,x+8,y-18,Z,Z);s.seat(g,x+42,y-18,Z,Z);s.seat(g,x+8,y+34,Z,Z);s.seat(g,x+42,y+34,Z,Z)};
@@ -133,7 +141,7 @@ s.seats.forEach(q=>q.pg=OL.some(([x,y])=>Math.hypot(q.x+q.w/2-x,q.y+q.h/2-y)<95)
 // ===== ROOFTOP TÒA A =====
 const r=build(false),S=r.seat,R=r.R,C=r.C;
 const row=(g,x,y,k,w,h,gap)=>{for(let i=0;i<k;i++)S(g,x+i*(w+gap),y,w,h)};
-r.W("M198 83h564v134H198zM406 131h382v132H406zM353 218h231v165H353zM251 219h502v270H251zM251 219h101v66H251z");
+r.W("M198 83H762V131M198 83V217H206M241 217H251V490H753V263H789V131H405V155M405 189V217H353M251 285H353V218M353 223V335M353 357V383H584V372M584 349V263");
 r.T(302,262,"WC","lb big");
 R(207,83,546,17);[213,304,402,500,598,696].forEach(x=>row("A",x,108,3,16,11,2));
 R(271,472,466,17);[288,386,484,582,680].forEach(x=>row("B",x,457,3,16,11,2));
@@ -145,7 +153,7 @@ S("I",436,138,20,17);S("I",461,138,20,17);C(455,170,12);S("J",561,207,12,16);C(5
 R(409,201,50,18,"yl");R(440,219,18,88,"yl");R(358,307,100,18,"yl");
 C(279,318,15);r.ro("L",279,318,15,[235,270],14,11);C(313,319,15);r.ro("L",313,319,15,[270,330],14,11);C(288,381,15);r.ro("L",288,381,15,[120,60],14,11);
 C(635,290,15);r.ro("M",635,290,15,[225,305],14,11);C(719,297,15);r.ro("M",719,297,15,[225,305],14,11);
-r.W("M406 155a17 17 0 0 0-17 17h17M406 189a17 17 0 0 1-17-17M353 335a22 22 0 0 0-22 22h22M584 349h23a23 23 0 0 1-23 23");
+r.W("M405 155h-17a17 17 0 0 0 17 17a17 17 0 0 0-17 17h17M206 217v17a17 17 0 0 0 17-17a17 17 0 0 0 18 17v-17M353 357h-22a22 22 0 0 1 22-22M584 349h23a23 23 0 0 1-23 23");
 r.seats.forEach((q,i)=>q.pg=(i+1)%7===0);
 return{study:{vb:"0 0 800 640",deco:s.deco,seats:s.seats},roof:{vb:"186 70 616 435",deco:r.deco,seats:r.seats}}})();
 
@@ -161,7 +169,7 @@ const hs=s=>{let n=7;for(const c of s)n=(n*31+c.charCodeAt(0))>>>0;return n};
 const total=p=>LAY[p].seats.length;
 const mine=(p,d,h,id)=>S.books.some(b=>b.place===p&&b.date===d&&b.slot===h&&b.seats.includes(id));
 const CFG=window.FTU_CONFIG||{},ONLINE=!!(CFG.url&&CFG.url.startsWith("https://")&&CFG.key&&!CFG.key.includes("DAN_"));
-let db=null,uid=null,TAKEN=new Set(),ready=!ONLINE,busy=false;
+let db=null,uid=null,ch=null,HELD=new Set(),sent="",TAKEN=new Set(),ready=!ONLINE,busy=false;
 const taken=(p,d,h,id)=>mine(p,d,h,id)||(ONLINE?TAKEN.has([p,d,h,id].join("|")):hs(p+d+h+id)%100<30+hs(p+d+h)%45);
 async function sync(){
  const{data,error}=await db.from("booking_seats").select("place,day,slot,seat,code,user_id").gte("day",iso(new Date()));
@@ -169,25 +177,32 @@ async function sync(){
  TAKEN=new Set(data.map(r=>[r.place,r.day,r.slot,r.seat].join("|")));
  const m={};data.filter(r=>r.user_id===uid).forEach(r=>{(m[r.code]=m[r.code]||{id:r.code,place:r.place,date:r.day,slot:r.slot,seats:[],in:!!S.books.find(b=>b.id===r.code&&b.in)}).seats.push(r.seat)});
  S.books=Object.values(m);picked=picked.filter(x=>!TAKEN.has([S.place,date,slot,x].join("|")));save();ready=true;rSlots();rSeats();rCf();rMine()}
+const net=t=>$("#net").textContent=t;
+function share(){if(!ch)return;const sel=picked.map(x=>[S.place,date,slot,x].join("|")),k=sel.join();if(k!==sent){sent=k;ch.track({sel})}}
+const ping=()=>ch&&ch.send({type:"broadcast",event:"changed",payload:{}});
+function live(){ch=db.channel("ftu-seats",{config:{presence:{key:uid}}});
+ ch.on("presence",{event:"sync"},()=>{HELD=new Set(Object.entries(ch.presenceState()).filter(([k])=>k!==uid).flatMap(([,v])=>v.flatMap(x=>x.sel||[])));rSeats()})
+ .on("broadcast",{event:"changed"},()=>sync().catch(console.error))
+ .subscribe(st=>{if(st==="SUBSCRIBED"){sent=null;share();net("● Đang đồng bộ trực tiếp với các máy khác")}else net("Mất kết nối trực tiếp, dữ liệu cập nhật sau mỗi 15 giây")})}
 async function connect(){
  try{if(!window.supabase)throw new Error("Không tải được thư viện Supabase");
   db=window.supabase.createClient(CFG.url,CFG.key);
   let{data:{session}}=await db.auth.getSession();
   if(!session){const r=await db.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}
-  uid=session.user.id;await sync();
+  uid=session.user.id;await sync();live();
   setInterval(()=>{if(!document.hidden&&!busy)sync().catch(console.error)},15000)
- }catch(e){console.error(e);toast("Không kết nối được dữ liệu đặt chỗ. Hãy tải lại trang.")}}
+ }catch(e){console.error(e);net("Lỗi kết nối database: "+e.message);toast("Không kết nối được dữ liệu đặt chỗ.")}}
 async function bookOnline(b){
  busy=true;
  const{error}=await db.from("booking_seats").insert(b.seats.map(seat=>({place:b.place,day:b.date,slot:b.slot,seat,code:b.id})));
  try{await sync()}catch(e){console.error(e)}
  busy=false;
  if(error)return toast(error.code==="23505"?"Có ghế vừa được người khác đặt. Hãy chọn lại.":"Chưa đặt được chỗ. Hãy thử lại.");
- cur=b.id;picked=[];all();go("#confirm")}
+ ping();cur=b.id;picked=[];all();go("#confirm")}
 async function cancelOnline(code){
  const{error}=await db.from("booking_seats").delete().eq("code",code);
  if(error)return toast("Chưa hủy được. Hãy thử lại.");
- await sync();toast("Đã hủy chỗ.")}
+ await sync();ping();toast("Đã hủy chỗ.")}
 const free=(p,d,h)=>LAY[p].seats.filter(q=>!taken(p,d,h,q.id)).length;
 const past=h=>date===iso(new Date())&&new Date().getHours()>=end(h);
 const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
@@ -201,10 +216,10 @@ function rSlots(){const p=S.place;$("#slots").innerHTML=SL.map(h=>`<button class
  $("#cnt").innerHTML=slot===null?`${PL[p].n}: chọn khung giờ để xem chỗ trống`:`${PL[p].n}<b>Còn ${free(p,date,slot)} / ${total(p)} chỗ trống</b>`}
 function rSeats(){const p=S.place,L=LAY[p];
  if(slot===null){$("#map").innerHTML='<p class="hint">Hãy chọn khung giờ ở bước 3 để xem sơ đồ chỗ ngồi.</p>';return bar()}
- const g=L.seats.map(q=>{const t=taken(p,date,slot,q.id),a=picked.includes(q.id),l=`Ghế ${q.id}, ${t?"đã đặt":a?"đang chọn":"trống"}${q.pg?", gần ổ cắm":""}`;
-  return `<g class="st${t?" tk":""}${a?" sel":""}" data-a="seat" data-v="${q.id}" tabindex="0" role="button" aria-pressed="${a}" aria-disabled="${t}" aria-label="${l}"><title>${l}</title><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="3"/>${t?`<path d="M${q.x+2} ${q.y+q.h-2}L${q.x+q.w-2} ${q.y+2}"/>`:""}${q.pg?`<circle class="pgd" cx="${q.x+q.w}" cy="${q.y}" r="4.5"/>`:""}${a?`<text class="sl" x="${q.x+q.w/2}" y="${q.y-3}" text-anchor="middle">${q.id}</text>`:""}</g>`}).join("");
- $("#map").innerHTML=`<svg class="plan" viewBox="${L.vb}" role="group" aria-label="Sơ đồ ${PL[p].n}">${L.deco.join("")}${g}</svg>`;bar()}
-function bar(){$("#sel").textContent=picked.length?picked.join(", ")+" · "+PL[S.place].n+(slot!==null?" · "+rg(slot):""):"chưa chọn";$("#left").textContent=slot===null?"":`Còn ${free(S.place,date,slot)}/${total(S.place)} chỗ`;$("#bookBtn").disabled=!picked.length}
+ const fv=document.activeElement?.closest?.(".st")?.dataset.v,g=L.seats.map(q=>{const a=picked.includes(q.id),h=!a&&HELD.has([p,date,slot,q.id].join("|")),t=taken(p,date,slot,q.id)||h,l=`Ghế ${q.id}, ${h?"người khác đang chọn":t?"đã đặt":a?"đang chọn":"trống"}${q.pg?", gần ổ cắm":""}`;
+  return `<g class="st${h?" hd":""}${t?" tk":""}${a?" sel":""}" data-a="seat" data-v="${q.id}" tabindex="0" role="button" aria-pressed="${a}" aria-disabled="${t}" aria-label="${l}"><title>${l}</title><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="3"/>${t?`<path d="M${q.x+2} ${q.y+q.h-2}L${q.x+q.w-2} ${q.y+2}"/>`:""}${q.pg?`<circle class="pgd" cx="${q.x+q.w}" cy="${q.y}" r="4.5"/>`:""}${a?`<text class="sl" x="${q.x+q.w/2}" y="${q.y-3}" text-anchor="middle">${q.id}</text>`:""}</g>`}).join("");
+ $("#map").innerHTML=`<svg class="plan" viewBox="${L.vb}" role="group" aria-label="Sơ đồ ${PL[p].n}">${L.deco.join("")}${g}</svg>`;if(fv)$(`.st[data-v="${fv}"]`)?.focus({preventScroll:true});bar()}
+function bar(){$("#sel").textContent=picked.length?picked.join(", ")+" · "+PL[S.place].n+(slot!==null?" · "+rg(slot):""):"chưa chọn";$("#left").textContent=slot===null?"":`Còn ${free(S.place,date,slot)}/${total(S.place)} chỗ`;$("#bookBtn").disabled=!picked.length;share()}
 function rCf(){const b=active();$("#cf").innerHTML=b?`<div class="box"><div class="ok">✓</div><h3>Đặt chỗ thành công!</h3><p><b>${PL[b.place].n}</b> · ${vn(b.date)} · ${rg(b.slot)}<br>Ghế: <b>${b.seats.join(", ")}</b> · Mã: ${b.id}</p>${qr(b.id)}<p>${b.in?`Đã check-in. Bạn có thể ở đến <b>${end(b.slot)}:00</b> nhé!<br>${(NEEDS[S.need]||NEEDS.solo)[2]}`:'<button class="pri" data-a="in">Quét mã (check-in)</button>'}</p></div>`:'<div class="box hint">Bạn chưa có lượt đặt chỗ. Hãy chọn ghế ở bước 4.</div>'}
 function rMine(){$("#books").innerHTML=S.books.map(b=>`<div class="box"><h3>${PL[b.place].n}</h3><p>${vn(b.date)} · ${rg(b.slot)} · Ghế ${b.seats.join(", ")}${b.in?" · Đã check-in":""}</p><div class="row"><button data-a="open" data-v="${b.id}">Xem mã</button><button data-a="cancel" data-v="${b.id}">Hủy chỗ</button></div></div>`).join("")||'<p class="hint">Chưa có lượt đặt chỗ.</p>';
  $("#favs").innerHTML=S.fav.map(k=>`<div class="box"><h3>${PL[k].n}</h3><button class="pri" data-a="pick" data-v="${k}">Đặt chỗ tại đây</button></div>`).join("")||'<p class="hint">Chưa có địa điểm yêu thích.</p>'}
@@ -233,11 +248,12 @@ $("#map").addEventListener("keydown",e=>{const s=e.target.closest(".st");if(!s)r
  $$("#map .st").forEach(o=>{if(o===s)return;const[a,b]=c(o),dx=a-x,dy=b-y,p=dx*d[0]+dy*d[1];if(p<=0)return;const q=Math.abs(dx*d[1]-dy*d[0]),t=p+q*2;if(t<bd){bd=t;best=o}});best?.focus()});
 const io="IntersectionObserver"in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("v");io.unobserve(x.target)}}),{threshold:.15}):null;
 $$(".rv").forEach(n=>io?io.observe(n):n.classList.add("v"));
-function setTheme(t){document.documentElement.dataset.theme=t;const b=$("#themeBtn");b.textContent=t==="dark"?"☀ Sáng":"☾ Tối";b.setAttribute("aria-pressed",t==="dark");b.setAttribute("aria-label",t==="dark"?"Chuyển sang giao diện sáng":"Chuyển sang giao diện tối");try{localStorage.setItem("ftutheme2",t)}catch(e){}}
+function setTheme(t){document.documentElement.dataset.theme=t;const b=$("#themeBtn");b.innerHTML=t==="dark"?"☀<span> Sáng</span>":"☾<span> Tối</span>";b.setAttribute("aria-pressed",t==="dark");b.setAttribute("aria-label",t==="dark"?"Chuyển sang giao diện sáng":"Chuyển sang giao diện tối");try{localStorage.setItem("ftutheme2",t)}catch(e){}}
 $("#themeBtn").addEventListener("click",()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
 setTheme(document.documentElement.dataset.theme||"light");
 all();
-if(ONLINE)connect();
+$("#zoom").addEventListener("click",e=>{const f=$("#map").classList.toggle("fit");e.target.setAttribute("aria-pressed",f);e.target.textContent=f?"Phóng to sơ đồ":"Xem toàn sơ đồ"});
+if(ONLINE)connect();else $("#net").textContent="Chưa nối database: lượt đặt chỗ chỉ lưu trên máy này";
 </script>
 </body>
 </html>
