@@ -88,6 +88,7 @@ h1{font-size:38px}h2{font-size:28px}.sub{font-size:16px}.hero{min-height:0;gap:2
 .fit-img{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--ln);box-shadow:0 24px 50px #8f0e1a26}
 @media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.hero h1{font-size:30px}.fit-img{border-radius:12px}}
+.st.wk rect{fill:#d5efe2;stroke:#177245;stroke-dasharray:3 2}
 </style>
 <style>
 .light-switch.th{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:108px;width:auto;height:44px;padding:4px 10px 4px 5px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--mu);box-shadow:0 2px 6px #00000012;white-space:nowrap}
@@ -181,7 +182,7 @@ header .brand img{max-width:100%;object-fit:contain}
 <section id="places"><div class="in"><div class="rv"><span class="eb">Bước 2</span><h2>Chọn địa điểm</h2></div><label class="chk"><input type="checkbox" id="easy"> Tôi mang nhiều đồ / khó di chuyển</label><div class="cards two" id="pls"></div></div></section>
 <section id="slot" class="alt"><div class="in"><div class="rv"><span class="eb">Bước 3</span><h2>Chọn ngày và khung giờ</h2><p class="sub">Mở cửa 7:00–20:00 mỗi ngày.</p></div><div class="bar"><label>Ngày <input type="date" id="date"></label></div><div class="row" id="slots"></div><p><span class="cnt" id="cnt"></span></p></div></section>
 <section id="seats"><div class="in"><div class="rv"><span class="eb">Bước 4</span><h2>Chọn chỗ ngồi</h2><p class="sub">Chọn tối đa 4 chỗ. Sơ đồ vẽ theo mặt bằng của từng địa điểm. Dùng phím mũi tên để di chuyển giữa các ghế.</p></div>
-<div class="legend"><span><i class="lg"></i>Trống</span><span><i class="lg tk"></i>Đã đặt</span><span><i class="lg sel"></i>Đang chọn</span><span><i class="lg" style="background:#ffc533;border-color:#b98500"></i>Người khác đang chọn</span><span><i class="lg pg"></i>Gần ổ cắm</span><span><i class="lg" style="background:var(--tbf);border-color:var(--tbs)"></i>Bàn</span></div>
+<p>Một phần ghế ở mỗi khu không nhận đặt trước. Sinh viên đến trực tiếp có thể ngồi các ghế này nếu còn trống.</p><div class="legend"><span><i class="lg"></i>Trống</span><span><i class="lg tk"></i>Đã đặt</span><span><i class="lg" style="background:#d5efe2;border:2px dashed #177245"></i>Đến trực tiếp</span><span><i class="lg sel"></i>Đang chọn</span><span><i class="lg" style="background:#ffc533;border-color:#b98500"></i>Người khác đang chọn</span><span><i class="lg pg"></i>Gần ổ cắm</span><span><i class="lg" style="background:var(--tbf);border-color:var(--tbs)"></i>Bàn</span></div>
 <p id="net" role="status"></p><button id="zoom" type="button" aria-pressed="false">Phóng to để chọn ghế</button><p class="map-help">Trên điện thoại, phóng to và kéo ngang để chọn ghế dễ hơn.</p><div id="map" tabindex="0" aria-label="Khu vực sơ đồ chỗ ngồi"></div>
 <div class="sbar"><div>Đã chọn: <b id="sel">chưa chọn</b><br><small id="left"></small></div><button class="pri" id="bookBtn" data-a="book" disabled>Đặt chỗ</button></div></div></section>
 <section id="confirm" class="alt"><div class="in"><div class="rv"><span class="eb">Bước 5</span><h2>Xác nhận và mã QR</h2></div><div id="cf"></div></div></section>
@@ -254,6 +255,13 @@ const total=p=>LAY[p].seats.length;
 const mine=(p,d,h,id)=>S.books.some(b=>b.place===p&&b.date===d&&b.slot===h&&b.seats.includes(id));
 const CFG=window.FTU_CONFIG||{},ONLINE=!!(CFG.url&&CFG.url.startsWith("https://")&&CFG.key&&!CFG.key.includes("DAN_"));
 let db=null,uid=null,ch=null,HELD=new Set(),sent="",TAKEN=new Set(),ready=!ONLINE,busy=false;
+// Tỷ lệ ghế giữ cho sinh viên đến trực tiếp (0.4 = 40%). Đang thử nghiệm, sửa ở đây.
+const TI_LE_TRUC_TIEP={roof:.6,study:.6};
+const WI={};Object.keys(LAY).forEach(p=>{const G={};LAY[p].seats.forEach(q=>{const g=q.id.replace(p==="study"?/[A-Z]$/:/\d+$/,"");(G[g]=G[g]||[]).push(q.id)});
+ const r=TI_LE_TRUC_TIEP[p],target=Math.round(LAY[p].seats.length*r),w=new Set();let acc=0;
+ Object.values(G).forEach(ids=>{acc+=ids.length*r;ids.slice(0,Math.max(0,Math.min(ids.length,target-w.size,acc-w.size>=ids.length/2?ids.length:0))).forEach(x=>w.add(x))});
+ [...LAY[p].seats].reverse().forEach(q=>{if(w.size<target)w.add(q.id)});WI[p]=w});
+const online=p=>LAY[p].seats.length-WI[p].size;
 const taken=(p,d,h,id)=>mine(p,d,h,id)||(ONLINE?TAKEN.has([p,d,h,id].join("|")):hs(p+d+h+id)%100<30+hs(p+d+h)%45);
 async function sync(){
  const{data,error}=await db.from("booking_seats").select("place,day,slot,seat,code,user_id").gte("day",iso(new Date()));
@@ -287,7 +295,7 @@ async function cancelOnline(code){
  const{error}=await db.from("booking_seats").delete().eq("code",code);
  if(error)return toast("Chưa hủy được. Hãy thử lại.");
  await sync();ping();toast("Đã hủy chỗ.")}
-const free=(p,d,h)=>LAY[p].seats.filter(q=>!taken(p,d,h,q.id)).length;
+const free=(p,d,h)=>LAY[p].seats.filter(q=>!WI[p].has(q.id)&&!taken(p,d,h,q.id)).length;
 const past=h=>date===iso(new Date())&&new Date().getHours()>=end(h);
 const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
 const go=q=>$(q).scrollIntoView();
@@ -297,13 +305,13 @@ const active=()=>S.books.find(b=>b.id===cur)||S.books[S.books.length-1];
 function rNeeds(){$("#needs").innerHTML=Object.entries(NEEDS).map(([k,v])=>`<button class="opt${S.need===k?" on":""}" data-a="need" data-v="${k}" aria-pressed="${S.need===k}"><h3>${v[0]}</h3><p>${v[1]}</p></button>`).join("")}
 function rPlaces(){$("#pls").innerHTML=Object.entries(PL).map(([k,p])=>`<article class="pl"><img src="${p.img}" alt="${p.n}"><div class="bd"><h3>${p.n} ${k===rec()?'<span class="tag rec">Gợi ý</span>':""}</h3><p>${p.d}</p>${p.tags.map(t=>`<span class="tag">${t}</span>`).join("")}<div class="row" style="margin-top:14px"><button class="pri" data-a="pick" data-v="${k}">Chọn địa điểm</button><button data-a="fav" data-v="${k}" aria-pressed="${S.fav.includes(k)}">${S.fav.includes(k)?"♥ Đã thích":"♡ Yêu thích"}</button></div></div></article>`).join("")}
 function rSlots(){const p=S.place;$("#slots").innerHTML=SL.map(h=>`<button class="${slot===h?"on":""}" data-a="slot" data-v="${h}" ${past(h)?"disabled":""}>${h}–${end(h)}h</button>`).join("");
- $("#cnt").innerHTML=slot===null?`${PL[p].n}: chọn khung giờ để xem chỗ trống`:`${PL[p].n}<b>Còn ${free(p,date,slot)} / ${total(p)} chỗ trống</b>`}
+ $("#cnt").innerHTML=slot===null?`${PL[p].n}: chọn khung giờ để xem chỗ trống`:`${PL[p].n}<b>Còn ${free(p,date,slot)} / ${online(p)} chỗ đặt trước</b>${WI[p].size} chỗ khác dành cho người đến trực tiếp`}
 function rSeats(){const p=S.place,L=LAY[p];
  if(slot===null){$("#map").innerHTML='<p class="hint">Hãy chọn khung giờ ở bước 3 để xem sơ đồ chỗ ngồi.</p>';return bar()}
- const fv=document.activeElement?.closest?.(".st")?.dataset.v,g=L.seats.map(q=>{const a=picked.includes(q.id),h=!a&&HELD.has([p,date,slot,q.id].join("|")),t=taken(p,date,slot,q.id)||h,l=`Ghế ${q.id}, ${h?"người khác đang chọn":t?"đã đặt":a?"đang chọn":"trống"}${q.pg?", gần ổ cắm":""}`;
-  return `<g class="st${h?" hd":""}${t?" tk":""}${a?" sel":""}" data-a="seat" data-v="${q.id}" tabindex="0" role="button" aria-pressed="${a}" aria-disabled="${t}" aria-label="${l}"><title>${l}</title><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="3"/>${t?`<path d="M${q.x+2} ${q.y+q.h-2}L${q.x+q.w-2} ${q.y+2}"/>`:""}${q.pg?`<circle class="pgd" cx="${q.x+q.w}" cy="${q.y}" r="4.5"/>`:""}${a?`<text class="sl" x="${q.x+q.w/2}" y="${q.y-3}" text-anchor="middle">${q.id}</text>`:""}</g>`}).join("");
+ const fv=document.activeElement?.closest?.(".st")?.dataset.v,g=L.seats.map(q=>{const a=picked.includes(q.id),h=!a&&HELD.has([p,date,slot,q.id].join("|")),w=WI[p].has(q.id)&&!mine(p,date,slot,q.id),t=!w&&(taken(p,date,slot,q.id)||h),l=`Ghế ${q.id}, ${w?"dành cho người đến trực tiếp":h?"người khác đang chọn":t?"đã đặt":a?"đang chọn":"trống"}${q.pg?", gần ổ cắm":""}`;
+  return `<g class="st${h?" hd":""}${t?" tk":""}${a?" sel":""}${w?" wk":""}" data-a="seat" data-v="${q.id}" tabindex="0" role="button" aria-pressed="${a}" aria-disabled="${t||w}" aria-label="${l}"><title>${l}</title><rect x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="3"/>${t?`<path d="M${q.x+2} ${q.y+q.h-2}L${q.x+q.w-2} ${q.y+2}"/>`:""}${q.pg?`<circle class="pgd" cx="${q.x+q.w}" cy="${q.y}" r="4.5"/>`:""}${a?`<text class="sl" x="${q.x+q.w/2}" y="${q.y-3}" text-anchor="middle">${q.id}</text>`:""}</g>`}).join("");
  $("#map").innerHTML=`<svg class="plan" viewBox="${L.vb}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Sơ đồ ${PL[p].n}">${L.deco.join("")}${g}</svg>`;if(fv)$(`.st[data-v="${fv}"]`)?.focus({preventScroll:true});bar()}
-function bar(){$("#sel").textContent=picked.length?picked.join(", ")+" · "+PL[S.place].n+(slot!==null?" · "+rg(slot):""):"chưa chọn";$("#left").textContent=slot===null?"":`Còn ${free(S.place,date,slot)}/${total(S.place)} chỗ`;$("#bookBtn").disabled=!picked.length;share()}
+function bar(){$("#sel").textContent=picked.length?picked.join(", ")+" · "+PL[S.place].n+(slot!==null?" · "+rg(slot):""):"chưa chọn";$("#left").textContent=slot===null?"":`Còn ${free(S.place,date,slot)}/${online(S.place)} chỗ đặt trước`;$("#bookBtn").disabled=!picked.length;share()}
 function rCf(){const b=active();$("#cf").innerHTML=b?`<div class="box"><div class="ok">✓</div><h3>Đặt chỗ thành công!</h3><p><b>${PL[b.place].n}</b> · ${vn(b.date)} · ${rg(b.slot)}<br>Ghế: <b>${b.seats.join(", ")}</b> · Mã: ${b.id}</p>${qr(b.id)}<p>${b.in?`Đã check-in. Bạn có thể ở đến <b>${end(b.slot)}:00</b> nhé!<br>${(NEEDS[S.need]||NEEDS.solo)[2]}`:'<button class="pri" data-a="in">Quét mã (check-in)</button>'}</p></div>`:'<div class="box hint">Bạn chưa có lượt đặt chỗ. Hãy chọn ghế ở bước 4.</div>'}
 function rMine(){$("#books").innerHTML=S.books.map(b=>`<div class="box"><h3>${PL[b.place].n}</h3><p>${vn(b.date)} · ${rg(b.slot)} · Ghế ${b.seats.join(", ")}${b.in?" · Đã check-in":""}</p><div class="row"><button data-a="open" data-v="${b.id}">Xem mã</button><button data-a="cancel" data-v="${b.id}">Hủy chỗ</button></div></div>`).join("")||'<p class="hint">Chưa có lượt đặt chỗ.</p>';
  $("#favs").innerHTML=S.fav.map(k=>`<div class="box"><h3>${PL[k].n}</h3><button class="pri" data-a="pick" data-v="${k}">Đặt chỗ tại đây</button></div>`).join("")||'<p class="hint">Chưa có địa điểm yêu thích.</p>'}
@@ -315,7 +323,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!
  if(a==="pick"){S.place=v;slot=null;picked=[];all();go("#slot")}
  if(a==="fav"){S.fav=S.fav.includes(v)?S.fav.filter(x=>x!==v):[...S.fav,v];save();rPlaces();rMine()}
  if(a==="slot"){slot=+v;picked=[];rSlots();rSeats();go("#seats")}
- if(a==="seat"){if(picked.includes(v))picked=picked.filter(x=>x!==v);else if(picked.length>=4)return toast("Bạn chỉ chọn được tối đa 4 chỗ.");else picked.push(v);rSeats();$(`.st[data-v="${v}"]`)?.focus()}
+ if(a==="seat"){if(WI[S.place].has(v))return toast("Ghế này dành cho người đến trực tiếp, bạn cứ đến và ngồi.");if(picked.includes(v))picked=picked.filter(x=>x!==v);else if(picked.length>=4)return toast("Bạn chỉ chọn được tối đa 4 chỗ.");else picked.push(v);rSeats();$(`.st[data-v="${v}"]`)?.focus()}
  if(a==="book"){if(S.books.some(b=>b.date===date&&b.slot===slot))return toast("Bạn đã có chỗ trong khung giờ này.");const b={id:"FTU-"+Date.now().toString(36).toUpperCase(),place:S.place,date,slot,seats:[...picked],in:false};if(ONLINE){if(!ready)return toast("Đang chưa kết nối được dữ liệu.");if(!busy)bookOnline(b);return}S.books.push(b);cur=b.id;picked=[];save();all();go("#confirm")}
  if(a==="in"){active().in=true;save();rCf();rMine();toast("Check-in thành công!")}
  if(a==="open"){cur=v;rCf();go("#confirm")}
