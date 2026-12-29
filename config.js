@@ -1,4 +1,4 @@
 window.FTU_CONFIG={
-  url:"DAN_PROJECT_URL_VAO_DAY",
-  key:"DAN_PUBLISHABLE_KEY_VAO_DAY"
+  url:"https://gzglxhdmnafamrobxctj.supabase.co",
+  key:"sb_publishable_2_erkn6JPgpzELr5gtpL_Q_VwHRh1yc"
 };
